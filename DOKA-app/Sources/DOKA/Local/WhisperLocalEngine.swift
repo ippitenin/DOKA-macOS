@@ -39,28 +39,38 @@ final class WhisperLocalEngine: LocalTranscriptionEngine {
         return words.contains("M1") || words.contains("M2") || words.contains("M3")
     }
 
+    /// Настройки декодера, общие для диктовки и файла. Отдельной функцией ради
+    /// теста: без двух неочевидных значений ниже текст портится молча.
+    nonisolated static func decodingOptions(language: String?, wordTimestamps: Bool) -> DecodingOptions {
+        DecodingOptions(
+            task: .transcribe,
+            language: language,          // nil — автоопределение
+            // Без этого флага «Авто» НЕ автоопределение: при включённом
+            // префилле (по умолчанию) WhisperKit подставляет английский, и
+            // русская речь выходила английским ПЕРЕВОДОМ — и в диктовке с
+            // языком «Авто», и в файле. Проверено на 0.18, 1.1 и 1.2: с флагом
+            // русская фраза даёт русский текст и `language == "ru"`.
+            detectLanguage: language == nil,
+            skipSpecialTokens: true,
+            wordTimestamps: wordTimestamps,
+            // С 1.2 по умолчанию 1 с: речь в окне обязана начаться в первую
+            // секунду. После паузы в несколько десятков секунд это не так, и
+            // фраза пропадала целиком: на 27-минутной записи с паузами 105
+            // потерянных слов против 59 без ограничения (на 1.1 был nil).
+            maxInitialTimestamp: nil,
+            chunkingStrategy: .vad
+        )
+    }
+
     /// Общий вызов декодера для диктовки и файла. Возврат false из колбэка
     /// просит декодер остановиться — Esc не ждёт конца инференса; результат
     /// отменённой задачи отбрасывается вызывающим.
     private func run(wavURL: URL, language: String?,
                      wordTimestamps: Bool) async throws -> [TranscriptionResult] {
         guard let whisperKit else { throw LocalEngineError.modelMissing }
-        let options = DecodingOptions(
-            task: .transcribe,
-            language: language,          // nil — автоопределение
-            // Без этого флага «Авто» НЕ автоопределение: при включённом
-            // префилле (по умолчанию) WhisperKit подставляет английский, и
-            // русская речь выходила английским ПЕРЕВОДОМ — и в диктовке с
-            // языком «Авто», и в файле. Проверено на 0.18 и 1.1: с флагом
-            // русская фраза даёт русский текст и `language == "ru"`.
-            detectLanguage: language == nil,
-            skipSpecialTokens: true,
-            wordTimestamps: wordTimestamps,
-            chunkingStrategy: .vad
-        )
         let results = try await whisperKit.transcribe(
             audioPath: wavURL.path,
-            decodeOptions: options,
+            decodeOptions: Self.decodingOptions(language: language, wordTimestamps: wordTimestamps),
             callback: { _ in Task.isCancelled ? false : nil }
         )
         try Task.checkCancellation()
