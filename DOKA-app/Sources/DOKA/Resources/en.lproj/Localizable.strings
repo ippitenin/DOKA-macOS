@@ -216,7 +216,9 @@
 "home.step.service.help" = "A local model works without internet and keeps all data on your computer. It can occasionally make mistakes, though. A cloud service is more accurate, but it needs an activation key.";
 "home.service.cloud.title" = "Cloud service";
 "home.service.cloud.caption" = "Key required";
-"home.service.local.caption" = "~%@ · offline, no key";
+"home.service.local.title" = "Local model";
+"home.service.local.caption" = "Offline, no key";
+"home.service.local.other" = "Choose another model";
 "home.step.key.placeholder" = "Transcription service key";
 "home.openSettings" = "Open Settings";
 "home.allow" = "Allow";
@@ -314,6 +316,10 @@
 "service.local.deleteConfirmTitle" = "Delete the model?";
 "service.local.deleteConfirmText" = "The model files will be removed from disk. You can download them again at any time.";
 "service.local.offlineHint" = "Recognition runs entirely on this Mac: no internet, no API key, no fees. The model is downloaded once.";
+"service.local.about.whisper" = "Almost 100 languages, more than the others. Takes the most space and is slower.";
+"service.local.about.gigaam" = "Russian, English and 19 more languages. The most accurate for Russian, and it writes English words in Latin script more often.";
+"service.local.about.parakeet" = "25 European languages, including English and Russian. The smallest and fastest.";
+"service.local.languageUnsupported" = "This model doesn’t know the recognition language “%@”. Choose another model or language.";
 "service.local.downloadIncomplete" = "The download didn’t finish — please try again";
 
 /* History section */

@@ -1,14 +1,13 @@
 import XCTest
 @testable import DOKA
 
-/// Сборка слов из токенов Parakeet. FluidAudio отдаёт токены уже
+/// Сборка слов из токенов Parakeet и GigaAM. FluidAudio отдаёт токены уже
 /// декодированными — начало слова помечено пробелом, а не «▁»; прежняя
 /// проверка только «▁» склеивала весь файл в одно слово.
-@MainActor
-final class ParakeetWordsTests: XCTestCase {
+final class TokenWordsTests: XCTestCase {
 
     private func words(_ tokens: [(String, Double, Double)]) -> [TranscriptWord] {
-        ParakeetLocalEngine.words(from: tokens.map { (token: $0.0, start: $0.1, end: $0.2) })
+        TokenWords.words(from: tokens.map { (token: $0.0, start: $0.1, end: $0.2) })
     }
 
     /// Живые токены FluidAudio (0.15.5 и 0.17.5): пробел в начале — новое слово.

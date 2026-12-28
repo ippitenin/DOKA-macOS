@@ -92,6 +92,32 @@ enum HTTPModelDownloader {
         }
     }
 
+    /// Несколько файлов одной модели — по очереди, с общей шкалой по байтам.
+    /// Уже установленные файлы нужного размера не качаются заново (хэш
+    /// проверен при их установке): после kill посреди закачки остаётся
+    /// докачать недостающее.
+    static func download(_ requests: [Request],
+                         progress: @escaping @Sendable (Double) -> Void) async throws {
+        let total = Double(requests.reduce(Int64(0)) { $0 + $1.expectedBytes })
+        var done: Int64 = 0
+        for request in requests {
+            try Task.checkCancellation()
+            // Огрызок прошлой попытки: закачка у модели одна, чужих тут нет.
+            sweepLeftovers(in: request.destination.deletingLastPathComponent(), newerThan: Date())
+            if !isInstalled(request) {
+                let base = Double(done), share = Double(request.expectedBytes)
+                try await download(request) { progress((base + $0 * share) / total) }
+            }
+            done += request.expectedBytes
+            progress(Double(done) / total)
+        }
+    }
+
+    private static func isInstalled(_ request: Request) -> Bool {
+        let size = (try? FileManager.default.attributesOfItem(atPath: request.destination.path)[.size]) as? NSNumber
+        return size?.int64Value == request.expectedBytes
+    }
+
     /// Префикс временного файла закачки. Публичный: sweep на старте ищет
     /// огрызки по нему же.
     static let stagingPrefix = ".incoming-"

@@ -20,6 +20,9 @@ struct HomeSectionView: View {
     /// мог быть выбран пресет «своего сервиса», и уход на локальную модель с
     /// возвратом обратно не должен молча подменять его встроенным.
     @State private var lastCloudProviderID: String?
+    /// То же для плитки «Локальная модель»: заглянул в облако и вернулся —
+    /// осталась своя модель, а не Whisper по умолчанию.
+    @State private var lastLocalModel: LocalModel?
 
     private enum KeyStatus: Equatable {
         case missing, checking, saved, invalid(String)
@@ -228,9 +231,10 @@ struct HomeSectionView: View {
 
     // MARK: - Шаг «Сервис распознавания»
 
-    /// Выбор способа распознавания: облачный сервис по ключу либо одна из
-    /// локальных моделей, работающих без сети. Геометрия — как у `StepRow`,
-    /// но с сеткой плиток вместо строки действий.
+    /// Выбор способа распознавания: облачный сервис по ключу либо модель на
+    /// этом Mac. Какая именно модель — вопрос не для первого запуска: по
+    /// умолчанию Whisper, остальные — в разделе «Сервис» по ссылке. Геометрия
+    /// — как у `StepRow`, но с двумя плитками вместо строки действий.
     private var serviceStep: some View {
         HStack(alignment: .top, spacing: 12) {
             StatusIcon(done: serviceReady)
@@ -267,11 +271,10 @@ struct HomeSectionView: View {
 
     @ViewBuilder
     private var choiceDetail: some View {
-        switch currentChoice {
-        case .cloud:
-            cloudKeyFields
-        case .local(let model):
+        if let model = settings.selectedLocalModel {
             localModelDetail(model)
+        } else {
+            cloudKeyFields
         }
     }
 
@@ -349,13 +352,19 @@ struct HomeSectionView: View {
     /// «Не скачана»/«Скачана»: отдельной подписи над строкой больше нет, как и
     /// напоминания про офлайн — оно переехало в подсказку шага.
     private func localModelDetail(_ model: LocalModel) -> some View {
-        LocalAssetStatusView(asset: .speech(model), name: model.plainTitle)
+        VStack(alignment: .leading, spacing: 8) {
+            LocalAssetStatusView(asset: .speech(model), name: model.plainTitle)
+            Button(L("home.service.local.other")) {
+                WindowManager.shared.showMain(section: .service)
+            }
+            .buttonStyle(.link)
+            .font(.callout)
+        }
     }
 
     /// Пресет «своего сервиса» подсвечивает облачный вариант: ему тоже нужен ключ.
     private var currentChoice: ServiceChoice {
-        if let local = settings.selectedLocalModel { return .local(local) }
-        return .cloud
+        settings.isLocalService ? .local : .cloud
     }
 
     private func select(_ choice: ServiceChoice) {
@@ -366,9 +375,11 @@ struct HomeSectionView: View {
             // сменился бы на встроенный сервис.
             guard settings.isLocalService else { return }
             settings.providerID = lastCloudProviderID ?? TranscriptionProvider.builtin.rawValue
-        case .local(let model):
-            guard settings.providerID != model.providerID else { return }
-            settings.providerID = model.providerID
+        case .local:
+            // Уже выбранную модель (GigaAM из «Сервиса») клик не сбрасывает.
+            guard !settings.isLocalService else { return }
+            settings.providerID = LocalModel.onboardingChoice(
+                last: lastLocalModel, isDownloaded: models.isDownloaded).providerID
         }
         // Дальше сработает onChange(of: settings.providerID) → syncServiceState().
     }
@@ -378,7 +389,8 @@ struct HomeSectionView: View {
     /// сетевого сервиса — у локального ключа нет вовсе.
     private func syncServiceState() {
         apiKey = ""
-        guard !settings.isLocalService else {
+        if let local = settings.selectedLocalModel {
+            lastLocalModel = local
             keyStatus = .missing        // для локального сервиса не используется
             return
         }
@@ -421,20 +433,11 @@ struct HomeSectionView: View {
 /// Вариант третьего шага онбординга. Пресеты «своего сервиса» сюда НЕ
 /// попадают: для онбординга это тот же облачный сервис с ключом, а список
 /// пресетов и их создание живут в разделе «Сервис».
-private enum ServiceChoice: Equatable, Identifiable {
+private enum ServiceChoice: CaseIterable, Identifiable {
     case cloud
-    case local(LocalModel)
+    case local
 
-    /// Ассоциированное значение не даёт синтезировать `CaseIterable` —
-    /// список собирается вручную, как `ServiceMenuItem` в «Сервисе».
-    static let allCases: [ServiceChoice] = [.cloud] + LocalModel.allCases.map(ServiceChoice.local)
-
-    var id: String {
-        switch self {
-        case .cloud: return "cloud"
-        case .local(let model): return model.providerID
-        }
-    }
+    var id: Self { self }
 
     var symbol: String {
         switch self {
@@ -446,18 +449,14 @@ private enum ServiceChoice: Equatable, Identifiable {
     var title: String {
         switch self {
         case .cloud: return L("home.service.cloud.title")
-        case .local(let model): return model.shortTitle
+        case .local: return L("home.service.local.title")
         }
     }
 
     var caption: String {
         switch self {
-        case .cloud:
-            return L("home.service.cloud.caption")
-        case .local(let model):
-            let size = ByteCountFormatter.string(fromByteCount: model.approxDownloadBytes,
-                                                 countStyle: .file)
-            return L("home.service.local.caption", size)
+        case .cloud: return L("home.service.cloud.caption")
+        case .local: return L("home.service.local.caption")
         }
     }
 }

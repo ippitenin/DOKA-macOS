@@ -116,6 +116,7 @@ final class LocalEngineManager {
             let newEngine: LocalTranscriptionEngine
             switch model {
             case .whisper: newEngine = WhisperLocalEngine()
+            case .gigaam: newEngine = GigaAMLocalEngine()
             case .parakeet: newEngine = ParakeetLocalEngine()
             }
             // Статус «Подготовка модели…» на время загрузки/компиляции.

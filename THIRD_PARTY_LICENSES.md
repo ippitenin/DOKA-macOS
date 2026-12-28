@@ -212,10 +212,17 @@ application bundle.
 | Model | License | Source |
 |---|---|---|
 | Whisper large-v3-turbo (OpenAI) | MIT | https://huggingface.co/openai/whisper-large-v3-turbo |
+| GigaAM Multilingual v2 (Sber), Core ML int8 (Sergey Makarov, smkrv) | MIT | https://huggingface.co/smkrv/gigaam-multilingual-v2-e2e-rnnt-int8-coreml |
+| GigaAM VAD (Sber), Core ML (ilsvls) | MIT | https://huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml |
 | Parakeet TDT 0.6B v3 (NVIDIA) | CC-BY-4.0 | https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 |
 | Speaker diarization with an exact speaker count (pyannote community-1), Core ML (FluidInference) | CC-BY-4.0 | https://huggingface.co/FluidInference/speaker-diarization-coreml |
 | Nemotron 3 Diarization (NVIDIA), Core ML (FluidInference) | OpenMDW-1.1 | https://huggingface.co/FluidInference/nemotron-3-diarization-coreml |
 | Qwen3.5-4B, GGUF Q4_K_M (Alibaba Cloud) | Apache-2.0 | https://huggingface.co/lmstudio-community/Qwen3.5-4B-GGUF |
+
+*gigaam-multilingual-v2-e2e-rnnt-int8-coreml* by Sergey Makarov (smkrv) is an INT8 Core ML
+conversion of [ai-sage/GigaAM-Multilingual-v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2)
+by the GigaAM team (Sber); both are MIT. The speech detector (`vad.mlpackage`) is the Core ML
+conversion by ilsvls of the GigaAM VAD, also MIT. Copyright (c) 2026 Giga.
 
 *nemotron-3-diarization-coreml* by FluidInference is a Core ML conversion of
 [nvidia/Nemotron-3-Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) by NVIDIA.
