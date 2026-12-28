@@ -15,6 +15,10 @@ final class WhisperLocalEngine: LocalTranscriptionEngine {
             model: LocalModel.whisperKitVariant,
             downloadBase: LocalModelStore.whisperBase,
             modelFolder: LocalModelStore.whisperModelFolder.path,
+            computeOptions: Self.encoderNeedsGPU(
+                chip: SystemInfo.current().processor,
+                macOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+            ) ? ModelComputeOptions(audioEncoderCompute: .cpuAndGPU) : nil,
             verbose: false,
             logLevel: .error,
             prewarm: true,
@@ -22,6 +26,17 @@ final class WhisperLocalEngine: LocalTranscriptionEngine {
             download: false
         )
         whisperKit = try await WhisperKit(config)
+    }
+
+    /// Нужен ли энкодеру GPU вместо Neural Engine. На M1–M3 с macOS 27 Core ML
+    /// молча отдаёт процессору модели больше 1 ГБ, отправленные на Neural
+    /// Engine, а энкодер Whisper как раз такой (Apple FB26029651, обход из
+    /// заметок WhisperKit 1.2.0). На остальных чипах — прежний Neural Engine.
+    nonisolated static func encoderNeedsGPU(chip: String, macOS: Int) -> Bool {
+        guard macOS >= 27 else { return false }
+        // «Apple M1», «Apple M2 Pro», «Apple M3 Max»; «Apple M10» — не M1.
+        let words = chip.split(separator: " ")
+        return words.contains("M1") || words.contains("M2") || words.contains("M3")
     }
 
     /// Общий вызов декодера для диктовки и файла. Возврат false из колбэка
