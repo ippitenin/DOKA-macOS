@@ -54,7 +54,7 @@ let package = Package(
         // показываются. Точный пин: протокол SPUUserDriver и делегаты меняются
         // между минорными версиями. Поднимать — с ./build.sh (подпись
         // Autoupdate/Updater.app) и стендом обновления (см. Update/CLAUDE.md).
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1")
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1")
     ],
     targets: [
         .executableTarget(

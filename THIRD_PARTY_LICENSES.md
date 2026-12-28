@@ -44,7 +44,7 @@ SOFTWARE.
 
 | Component | Version | License | Source |
 |---|---|---|---|
-| Sparkle (prebuilt xcframework) | 2.10.1 | MIT, plus the external licenses below | https://github.com/sparkle-project/Sparkle |
+| Sparkle (prebuilt xcframework) | 2.11.1 | MIT, plus the external licenses below | https://github.com/sparkle-project/Sparkle |
 
 Sparkle's license file, reproduced in full (it includes the notices of the components
 Sparkle itself bundles):
