@@ -224,7 +224,7 @@ live in `~/Library/Application Support/DOKA`. Storing dictation audio is **off b
 when enabled, recordings are kept locally as m4a and pruned on a schedule you choose. API
 keys live in the macOS Keychain, never in config files.
 
-Updates: once a day DOKA downloads a small update feed (`appcast.xml`) from GitHub Releases and
+Updates: once an hour and at launch DOKA downloads a small update feed (`appcast.xml`) from GitHub Releases and
 compares version numbers. Nothing about you or your Mac is sent along. A new version is
 downloaded from the same release and installed only after its signature checks out.
 
