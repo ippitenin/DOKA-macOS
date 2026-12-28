@@ -47,6 +47,10 @@
   `unloadNow`/`unloadDiarizer`/`unloadLLM` обязаны отменять незавершённую загрузку, а
   `unloadIfCurrent` — смотреть и на `engine`, и на `loading` (во время загрузки `engine`
   ещё nil, и удаление модели в этот момент было полным no-op).
+- **Whisper на M1–M3 с macOS 27 считает энкодер на GPU** (`WhisperLocalEngine.encoderNeedsGPU`):
+  там Core ML молча отдаёт процессору модели больше 1 ГБ, отправленные на Neural Engine
+  (Apple FB26029651, заметки WhisperKit 1.2.0), а энкодер Whisper такой. На M5 Pro текст на GPU
+  тот же; выигрыш на самих M1–M3 не измерен.
 
 ## Аренда слота речевого движка
 
