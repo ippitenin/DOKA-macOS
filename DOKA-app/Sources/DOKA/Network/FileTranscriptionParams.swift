@@ -14,7 +14,7 @@ import Foundation
 /// удаление кейса не должно ронять декод библиотеки — неизвестное значение
 /// просто падает на дефолт в вычисляемых `*Value`.
 struct FileTranscriptionParams: Codable, Equatable {
-    var providerID: String            // "builtin" | "custom:<uuid>" | "local:whisper" | "local:parakeet"
+    var providerID: String            // "builtin" | "custom:<uuid>" | "local:whisper" | "local:gigaam" | "local:parakeet"
     var language: String              // "auto" | код
     var diarize: Bool
     var numSpeakers: Int?

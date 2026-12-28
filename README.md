@@ -31,8 +31,8 @@
   <img src="media/screenshot-home.png" alt="DOKA main window: ready for dictation, with the shortcut and the last transcription" width="820">
 </p>
 
-DOKA lives in the menu bar. Recognition runs **entirely on your Mac** — Whisper or Parakeet on
-the Neural Engine, no internet and no API key — or through any OpenAI-compatible service. On top
+DOKA lives in the menu bar. Recognition runs **entirely on your Mac** — with Whisper, GigaAM
+or Parakeet, no internet and no API key — or through any OpenAI-compatible service. On top
 of dictation it transcribes audio and video files, tells speakers apart and writes meeting
 minutes with a language model that also runs locally.
 
@@ -46,7 +46,7 @@ minutes with a language model that also runs locally.
     </td>
     <td width="50%" valign="top">
       <h3>🔒 Private by default</h3>
-      Whisper and Parakeet run on your Mac's Neural Engine: no internet, no key, audio never leaves the device.
+      Whisper, GigaAM and Parakeet run right on your Mac: no internet, no key, audio never leaves the device.
     </td>
   </tr>
   <tr>
@@ -187,7 +187,7 @@ minutes with a language model that also runs locally.
 - **API for apps (OpenAI-compatible)** — the same local server also speaks the OpenAI Audio API
   (`POST /v1/audio/transcriptions`): Raycast, Shortcuts, another dictation app or your script sends
   audio and gets text back, recognized by the service selected in DOKA — including the on-device
-  Whisper and Parakeet. Base URL `http://127.0.0.1:47800/v1`, the key is the token from the settings
+  Whisper, GigaAM and Parakeet. Base URL `http://127.0.0.1:47800/v1`, the key is the token from the settings
   page. It has its own permission, off by default, and saves nothing: neither the Library nor History.
 
 
@@ -214,7 +214,7 @@ The three recognition modes differ in what leaves your Mac:
 
 | Mode | What leaves your Mac |
 |---|---|
-| Local models (Whisper, Parakeet) | **Nothing.** Audio never leaves the device, and no key is needed — speaker diarization and AI analysis of the transcript included |
+| Local models (Whisper, GigaAM, Parakeet) | **Nothing.** Audio never leaves the device, and no key is needed — speaker diarization and AI analysis of the transcript included |
 | Built-in service (Nexara) | Audio is uploaded to `api.nexara.ru` for recognition |
 | Custom OpenAI-compatible service | Audio is uploaded to the endpoint you configure |
 
@@ -242,12 +242,14 @@ else's instructions — so keep personal permissions off unless a task needs the
 
 ## Recognition services
 
-Pick one on first launch, or later in the **Service** section:
+On first launch you choose between the cloud service and a local model (Whisper by default); every
+option is in the **Service** section:
 
 | Service | API key | Notes |
 |---|---|---|
 | Whisper Large v3 Turbo (Local) | not needed | ~1.6 GB one-time download, runs through WhisperKit on the Neural Engine |
-| Parakeet TDT 0.6B v3 (Local) | not needed | ~700 MB, runs through FluidAudio |
+| GigaAM Multilingual v2 (Local) | not needed | ~850 MB, 21 languages, the most accurate for Russian; runs on the GPU |
+| Parakeet TDT 0.6B v3 (Local) | not needed | ~480 MB, 25 European languages, the fastest; runs through FluidAudio |
 | Built-in (Nexara) | required | adds recording-type presets, speaker roles, analysis ordered with transcription, and async jobs |
 | Custom service | required | any OpenAI-compatible `/audio/transcriptions` endpoint |
 
@@ -304,6 +306,9 @@ Full list with versions and required notices: [`THIRD_PARTY_LICENSES.md`](THIRD_
 Models are downloaded by the user at runtime and are not part of this repository:
 
 - [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) by OpenAI — MIT
+- [GigaAM Multilingual v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2) by Sber — MIT
+  (Core ML conversion by [smkrv](https://huggingface.co/smkrv/gigaam-multilingual-v2-e2e-rnnt-int8-coreml),
+  speech detector converted by [ilsvls](https://huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml))
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA — CC-BY-4.0
 - [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) by Alibaba Cloud — Apache-2.0
   (GGUF quantization by [lmstudio-community](https://huggingface.co/lmstudio-community/Qwen3.5-4B-GGUF))

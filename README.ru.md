@@ -31,8 +31,8 @@
   <img src="media/screenshot-home-ru.png" alt="Главное окно DOKA: готова к диктовке, сочетание клавиш и последняя транскрипция" width="820">
 </p>
 
-DOKA живёт в меню-баре. Распознавание идёт **целиком на вашем Mac** — Whisper или Parakeet на
-Neural Engine, без интернета и без ключа API — или через любой OpenAI-совместимый сервис. Кроме
+DOKA живёт в меню-баре. Распознавание идёт **целиком на вашем Mac** — моделью Whisper,
+GigaAM или Parakeet, без интернета и без ключа API — или через любой OpenAI-совместимый сервис. Кроме
 диктовки, DOKA расшифровывает аудио и видео, разделяет спикеров и пишет протоколы встреч
 языковой моделью, которая тоже работает локально.
 
@@ -46,7 +46,7 @@ Neural Engine, без интернета и без ключа API — или ч�
     </td>
     <td width="50%" valign="top">
       <h3>🔒 Приватно по умолчанию</h3>
-      Whisper и Parakeet работают на Neural Engine вашего Mac: без интернета, без ключа, звук не покидает устройство.
+      Whisper, GigaAM и Parakeet работают прямо на вашем Mac: без интернета, без ключа, звук не покидает устройство.
     </td>
   </tr>
   <tr>
@@ -188,7 +188,7 @@ Neural Engine, без интернета и без ключа API — или ч�
 - **API для программ (как у OpenAI)** — тот же локальный сервер понимает OpenAI Audio API
   (`POST /v1/audio/transcriptions`): Raycast, «Команды», другое приложение диктовки или ваш скрипт
   отправляет звук и получает текст, распознанный сервисом, выбранным в DOKA, — в том числе
-  локальными Whisper и Parakeet. Адрес `http://127.0.0.1:47800/v1`, ключ — токен со страницы
+  локальными Whisper, GigaAM и Parakeet. Адрес `http://127.0.0.1:47800/v1`, ключ — токен со страницы
   настроек. У API своё разрешение, по умолчанию выключено, и он ничего не сохраняет: ни в
   «Библиотеку», ни в «Историю».
 
@@ -216,7 +216,7 @@ Neural Engine, без интернета и без ключа API — или ч�
 
 | Режим | Что уходит с вашего Mac |
 |---|---|
-| Локальные модели (Whisper, Parakeet) | **Ничего.** Звук не покидает устройство, ключ не нужен — включая разделение по спикерам и ИИ-анализ расшифровки |
+| Локальные модели (Whisper, GigaAM, Parakeet) | **Ничего.** Звук не покидает устройство, ключ не нужен — включая разделение по спикерам и ИИ-анализ расшифровки |
 | Встроенный сервис (Nexara) | Аудио загружается на `api.nexara.ru` для распознавания |
 | Свой OpenAI-совместимый сервис | Аудио загружается на указанный вами адрес |
 
@@ -244,12 +244,14 @@ Neural Engine, без интернета и без ключа API — или ч�
 
 ## Сервисы распознавания
 
-Выбираются при первом запуске или позже в разделе **«Сервис»**:
+При первом запуске вы выбираете облачный сервис или локальную модель (по умолчанию Whisper), весь
+список — в разделе **«Сервис»**:
 
 | Сервис | Ключ API | Особенности |
 |---|---|---|
 | Whisper Large v3 Turbo (Local) | не нужен | разовая загрузка ~1,6 ГБ, работает через WhisperKit на Neural Engine |
-| Parakeet TDT 0.6B v3 (Local) | не нужен | ~700 МБ, работает через FluidAudio |
+| GigaAM Multilingual v2 (Local) | не нужен | ~850 МБ, 21 язык, точнее остальных на русском; работает на GPU |
+| Parakeet TDT 0.6B v3 (Local) | не нужен | ~480 МБ, 25 европейских языков, самая быстрая; работает через FluidAudio |
 | Встроенный (Nexara) | нужен | добавляет тип записи, роли спикеров, ИИ-анализ и async-режим |
 | Свой сервис | нужен | любой OpenAI-совместимый эндпоинт `/audio/transcriptions` |
 
@@ -305,6 +307,9 @@ cd DOKA-macOS/DOKA-app
 Модели скачиваются пользователем во время работы и в репозиторий не входят:
 
 - [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) от OpenAI — MIT
+- [GigaAM Multilingual v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2) от Сбера — MIT
+  (конвертация в Core ML — [smkrv](https://huggingface.co/smkrv/gigaam-multilingual-v2-e2e-rnnt-int8-coreml),
+  детектора речи — [ilsvls](https://huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml))
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) от NVIDIA — CC-BY-4.0
 - [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) от Alibaba Cloud — Apache-2.0
   (GGUF-квантование — [lmstudio-community](https://huggingface.co/lmstudio-community/Qwen3.5-4B-GGUF))

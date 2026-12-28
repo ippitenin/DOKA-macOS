@@ -68,7 +68,8 @@ Gates 4 and 5 stay manual: CI has no signing certificate and cannot click throug
 
 **Live smoke of the local models.** `Tests/DOKATests/LiveSmokeTests.swift` drives the
 downloaded models end to end on speech synthesised with `say`: Whisper with the “Auto”
-language (Russian speech must stay Russian, not turn into an English translation), Parakeet
+language (Russian speech must stay Russian, not turn into an English translation), GigaAM on
+Russian, English and mixed speech and on a recording longer than its 30-second window, Parakeet
 word timings and sentence splitting, Parakeet with local speaker separation on a two-voice
 dialogue, local AI analysis into a PDF (in one pass and in parts) and import of the
 installed Memento templates. It is skipped unless `DOKA_SMOKE=1`, so CI and a plain

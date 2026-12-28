@@ -22,6 +22,7 @@ final class LocalModelTests: XCTestCase {
 
     func testProviderIDFormat() {
         XCTAssertEqual(LocalModel.whisper.providerID, "local:whisper")
+        XCTAssertEqual(LocalModel.gigaam.providerID, "local:gigaam")
         XCTAssertEqual(LocalModel.parakeet.providerID, "local:parakeet")
     }
 
@@ -50,12 +51,14 @@ final class LocalModelTests: XCTestCase {
             XCTAssertEqual(model.title, "\(model.plainTitle) (Local)")
         }
         XCTAssertEqual(LocalModel.whisper.title, "Whisper Large v3 Turbo (Local)")
+        XCTAssertEqual(LocalModel.gigaam.title, "GigaAM Multilingual v2 (Local)")
         XCTAssertEqual(LocalModel.parakeet.title, "Parakeet TDT 0.6B v3 (Local)")
     }
 
     /// Имя модели для поля `model` записей истории и анализа производительности.
     func testModelNamesMatchActualModels() {
         XCTAssertEqual(LocalModel.whisper.modelName, "whisper-large-v3-turbo")
+        XCTAssertEqual(LocalModel.gigaam.modelName, "gigaam-multilingual-v2")
         XCTAssertEqual(LocalModel.parakeet.modelName, "parakeet-tdt-0.6b-v3")
     }
 
@@ -83,7 +86,83 @@ final class LocalModelTests: XCTestCase {
     /// Диаризатор и языковая модель — НЕ сервисы распознавания: попав в
     /// `LocalModel`, они оказались бы в пикере «Сервис» и в `providerID`.
     func testOnlySpeechModelsAreServices() {
-        XCTAssertEqual(Set(LocalModel.allCases.map(\.rawValue)), ["whisper", "parakeet"])
+        XCTAssertEqual(Set(LocalModel.allCases.map(\.rawValue)), ["whisper", "gigaam", "parakeet"])
+    }
+
+    /// Порядок кейсов — порядок в «Сервисе» (решение владельца 28.12.2026).
+    func testModelsAreListedInAgreedOrder() {
+        XCTAssertEqual(LocalModel.allCases, [.whisper, .gigaam, .parakeet])
+    }
+
+    // MARK: - Языки
+
+    func testLanguageSupport() {
+        for model in LocalModel.allCases {
+            for code in ["auto", "ru", "en", "de"] {
+                XCTAssertTrue(model.supports(language: code), "\(model.rawValue): \(code)")
+            }
+        }
+        // Украинский знает Parakeet, казахский — GigaAM, китайский — только Whisper.
+        XCTAssertEqual(LocalModel.allCases.filter { $0.supports(language: "uk") }, [.whisper, .parakeet])
+        XCTAssertEqual(LocalModel.allCases.filter { $0.supports(language: "kk") }, [.whisper, .gigaam])
+        XCTAssertEqual(LocalModel.allCases.filter { $0.supports(language: "zh") }, [.whisper])
+    }
+
+    // MARK: - Онбординг
+
+    /// «Локальная модель» на чистой установке — Whisper; скачанная или
+    /// выбранная раньше модель важнее.
+    func testOnboardingChoice() {
+        XCTAssertEqual(LocalModel.onboardingChoice(last: nil) { _ in false }, .whisper)
+        XCTAssertEqual(LocalModel.onboardingChoice(last: nil) { $0 == .parakeet }, .parakeet)
+        XCTAssertEqual(LocalModel.onboardingChoice(last: nil) { _ in true }, .whisper)
+        XCTAssertEqual(LocalModel.onboardingChoice(last: .gigaam) { $0 == .parakeet }, .gigaam)
+    }
+
+    // MARK: - GigaAM: состав файлов
+
+    /// Список файлов — договор с репозиторием: дубль или кривой хэш всплыл бы
+    /// только после скачивания 843 МБ.
+    func testGigaAMFileListIsConsistent() {
+        let files = GigaAMModelSpec.files
+        XCTAssertEqual(Set(files.map(\.path)).count, files.count)
+        XCTAssertEqual(GigaAMModelSpec.totalBytes, 850_721_578)
+        XCTAssertEqual(LocalModel.gigaam.approxDownloadBytes, GigaAMModelSpec.totalBytes)
+        for file in files {
+            XCTAssertGreaterThan(file.bytes, 0, file.path)
+            XCTAssertEqual(file.sha256.count, 64, file.path)
+            XCTAssertTrue(file.sha256.allSatisfy { "0123456789abcdef".contains($0) }, file.path)
+            XCTAssertTrue(GigaAMModelSpec.url(for: file).absoluteString.contains(file.source.revision))
+        }
+        for model in [GigaAMModelSpec.encoder, GigaAMModelSpec.decoderStep, GigaAMModelSpec.jointStep] {
+            XCTAssertEqual(files.filter { $0.path.hasPrefix(model + "/") }.count, 5, model)
+        }
+        XCTAssertEqual(files.filter { $0.source == GigaAMModelSpec.vadSource }.map(\.path).filter {
+            $0.hasPrefix(GigaAMModelSpec.vad + "/")
+        }.count, 3)
+    }
+
+    /// Недокачанная модель не притворяется готовой: не хватает файла или он
+    /// не того размера.
+    func testGigaAMIsCompleteOnlyWithEveryFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("doka-gigaam-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        XCTAssertFalse(GigaAMModelSpec.isComplete(in: folder))
+        for file in GigaAMModelSpec.files {
+            let url = folder.appendingPathComponent(file.path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: url.path, contents: nil)
+            // Разреженный файл: нужен только размер, места на диске не занимает.
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(file.bytes))
+            try handle.close()
+        }
+        XCTAssertTrue(GigaAMModelSpec.isComplete(in: folder))
+        let tokens = folder.appendingPathComponent(GigaAMModelSpec.tokens)
+        try Data("[]".utf8).write(to: tokens)
+        XCTAssertFalse(GigaAMModelSpec.isComplete(in: folder))
+        try FileManager.default.removeItem(at: tokens)
+        XCTAssertFalse(GigaAMModelSpec.isComplete(in: folder))
     }
 
     func testApproximateSizesAreSane() {
@@ -109,6 +188,7 @@ final class LocalModelTests: XCTestCase {
     /// репозиторием модели.
     func testParakeetFolderIsNamedAfterTheRepository() {
         XCTAssertEqual(LocalModelStore.parakeetFolder.lastPathComponent, "parakeet-tdt-0.6b-v3")
+        XCTAssertEqual(LocalModelStore.gigaamFolder.lastPathComponent, "gigaam-multilingual-v2")
     }
 
     /// У офлайнового диаризатора наоборот: путь идёт как есть, а репозиторий
@@ -135,6 +215,7 @@ final class LocalModelTests: XCTestCase {
         let root = AppDataFolder.modelsURL.path
         for path in [LocalModelStore.whisperBase.path,
                      LocalModelStore.whisperModelFolder.path,
+                     LocalModelStore.gigaamFolder.path,
                      LocalModelStore.parakeetFolder.path,
                      LocalModelStore.diarizerFolder.path,
                      LocalModelStore.diarizerModelFolder.path,

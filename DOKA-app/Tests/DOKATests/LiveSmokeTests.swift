@@ -94,6 +94,110 @@ final class LiveSmokeTests: XCTestCase {
         XCTAssertTrue(fine.allSatisfy { $0.end - $0.start <= TranscriptSegmentSplitter.Config.fine.hardBreakDuration + 1 })
     }
 
+    // MARK: - GigaAM
+
+    /// Русский, английский и русский с английской вставкой — в «Авто» и с
+    /// явным языком. Английская фраза посреди русской обязана остаться
+    /// латиницей: ради этого движок перечитывает русскую речь смесью ru + en.
+    func testGigaAMLanguages() async throws {
+        let engine = try gigaAM()
+        try await measure("GigaAM: загрузка") { try await engine.load() }
+        defer { engine.unload() }
+
+        let russian = try await speech(Self.russianPhrase, voice: "Milena", name: "gigaam-ru")
+        let english = try await speech(Self.englishPhrase, voice: "Samantha", name: "gigaam-en")
+        for language in [nil, "ru"] {
+            var text = ""
+            try await measure("GigaAM: русская фраза, язык \(language ?? "авто")") {
+                text = try await engine.transcribeDictation(wavURL: russian.url, language: language)
+            }
+            log("GigaAM: \(text)")
+            XCTAssertGreaterThan(Self.cyrillicShare(text), 0.95, text)
+        }
+        let englishText = try await engine.transcribeDictation(wavURL: english.url, language: nil)
+        log("GigaAM: \(englishText)")
+        XCTAssertEqual(Self.cyrillicShare(englishText), 0, englishText)
+
+        let mixed = try await speech("Мне нравится эта идея. Let's do it tomorrow morning.",
+                                     voice: "Milena", name: "gigaam-mixed")
+        for language in [nil, "ru"] {
+            let text = try await engine.transcribeDictation(wavURL: mixed.url, language: language)
+            log("GigaAM, смешанная фраза: \(text)")
+            XCTAssertTrue(text.contains("Мне нравится эта идея"), text)
+            XCTAssertTrue(text.lowercased().contains("tomorrow morning"), text)
+        }
+    }
+
+    /// Запись длиннее окна модели (30 с): слова на стыках не теряются и не
+    /// двоятся, тайм-коды идут по порядку, запись режется по предложениям.
+    func testGigaAMLongFile() async throws {
+        let engine = try gigaAM()
+        try await engine.load()
+        defer { engine.unload() }
+        let text = [Self.longRussianText, Self.longRussianText, Self.longRussianText].joined(separator: " ")
+        let audio = try await speech(text, voice: "Milena", name: "gigaam-long")
+        XCTAssertGreaterThan(audio.duration, 60)
+        var file: LocalFileTranscription!
+        try await measure("GigaAM: файл \(Int(audio.duration)) с") {
+            file = try await engine.transcribeFile(wavURL: audio.url, language: nil)
+        }
+        let spoken = text.split(whereSeparator: \.isWhitespace).count
+        log("GigaAM: \(file.words.count) слов (сказано \(spoken)), язык \(file.language ?? "—")")
+        XCTAssertEqual(file.language, "ru")
+        XCTAssertEqual(Double(file.words.count), Double(spoken), accuracy: Double(spoken) * 0.1)
+        XCTAssertTrue(zip(file.words, file.words.dropFirst()).allSatisfy { $0.start <= $1.start },
+                      "тайм-коды слов не по порядку")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(file.words.last).end, audio.duration + 0.1)
+        let fine = Self.result(file, duration: audio.duration, segments: file.segments).withDetail(.fine).segments
+        XCTAssertGreaterThanOrEqual(fine.count, 6, "запись не нарезалась по предложениям")
+    }
+
+    /// Тишина — ошибка «пустой текст», а не выдуманная фраза.
+    func testGigaAMSilence() async throws {
+        let engine = try gigaAM()
+        try await engine.load()
+        defer { engine.unload() }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("doka-smoke-silence.wav")
+        try WavWriter.silenceWav(duration: 3).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let text = try await engine.transcribeDictation(wavURL: url, language: nil)
+            XCTFail("на тишине распознано: \(text)")
+        } catch TranscriptionClient.ClientError.emptyText {}
+    }
+
+    /// Слова GigaAM с локальной диаризацией: тайм-коды двух моделей на одной
+    /// шкале, реплики каждого голоса достаются одному спикеру.
+    func testGigaAMWithLocalDiarization() async throws {
+        let engine = try gigaAM()
+        let dialog = try await Self.dialog()
+        try await engine.load()
+        defer { engine.unload() }
+        let file = try await engine.transcribeFile(
+            wavURL: try Self.workFolder().appendingPathComponent("dialog.wav"), language: nil)
+        let segments = SpeakerAssignment.apply(spans: dialog.autoSpans, words: file.words, segments: file.segments)
+        log("GigaAM + диаризация: " + segments.map {
+            "\($0.speaker ?? "?") [\(TranscriptFormatter.clock($0.start))] \($0.text)"
+        }.joined(separator: " | "))
+        var byVoice: [String: Set<String>] = [:]
+        for turn in dialog.turns {
+            let middle = (turn.start + turn.end) / 2
+            let segment = segments.first { $0.start <= middle && middle <= $0.end }
+            byVoice[turn.voice, default: []].insert(segment?.speaker ?? "нет")
+        }
+        XCTAssertEqual(byVoice.count, 2)
+        XCTAssertTrue(byVoice.values.allSatisfy { $0.count == 1 }, "\(byVoice)")
+        XCTAssertEqual(Set(byVoice.values.flatMap { $0 }).count, 2, "\(byVoice)")
+    }
+
+    /// `DOKA_SMOKE_GIGAAM` — папка модели, если она не в папке приложения.
+    private func gigaAM() throws -> GigaAMLocalEngine {
+        let folder = ProcessInfo.processInfo.environment["DOKA_SMOKE_GIGAAM"]
+            .map { URL(fileURLWithPath: $0) } ?? LocalModelStore.gigaamFolder
+        try requireModel(folder.appendingPathComponent(GigaAMModelSpec.tokens), "GigaAM Multilingual v2")
+        return GigaAMLocalEngine(folder: folder)
+    }
+
     // MARK: - Parakeet + локальная диаризация
 
     /// Диалог двух голосов: диаризатор находит двоих и в «Авто» (Nemotron),

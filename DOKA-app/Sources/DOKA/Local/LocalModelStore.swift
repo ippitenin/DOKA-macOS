@@ -68,6 +68,11 @@ final class LocalModelStore: ObservableObject {
     nonisolated static let parakeetFolder = AppDataFolder.modelsURL
         .appendingPathComponent("parakeet-tdt-0.6b-v3", isDirectory: true)
 
+    /// Папка GigaAM: файлы качаем сами (`HTTPModelDownloader`), внутри —
+    /// раскладка репозитория (`GigaAMModelSpec.files`).
+    nonisolated static let gigaamFolder = AppDataFolder.modelsURL
+        .appendingPathComponent("gigaam-multilingual-v2", isDirectory: true)
+
     /// Папка диаризатора. Здесь наоборот: `OfflineDiarizerModels.load`
     /// передаёт путь в ModelHub как есть, и тот создаёт внутри подпапку
     /// репозитория — см. `diarizerModelFolder`.
@@ -97,6 +102,7 @@ final class LocalModelStore: ObservableObject {
     private nonisolated static func rootFolder(for asset: LocalAsset) -> URL {
         switch asset {
         case .speech(.whisper): return whisperBase
+        case .speech(.gigaam): return gigaamFolder
         case .speech(.parakeet): return parakeetFolder
         case .diarizer: return diarizerFolder
         case .llm: return llmFolder
@@ -129,6 +135,8 @@ final class LocalModelStore: ObservableObject {
             // Ключевые компоненты варианта; частично скачанная папка не считается.
             return fm.fileExists(atPath: whisperModelFolder.appendingPathComponent("AudioEncoder.mlmodelc").path)
                 && fm.fileExists(atPath: whisperModelFolder.appendingPathComponent("TextDecoder.mlmodelc").path)
+        case .speech(.gigaam):
+            return GigaAMModelSpec.isComplete(in: gigaamFolder)
         case .speech(.parakeet):
             return AsrModels.modelsExist(at: parakeetFolder, version: .v3)
         case .diarizer:
@@ -242,6 +250,16 @@ final class LocalModelStore: ObservableObject {
                         variant: LocalModel.whisperKitVariant,
                         downloadBase: Self.whisperBase,
                         progressCallback: { sink.report(fraction: $0.fractionCompleted) }
+                    )
+                case .speech(.gigaam):
+                    try Self.checkFreeSpace(for: GigaAMModelSpec.totalBytes)
+                    try await HTTPModelDownloader.download(
+                        GigaAMModelSpec.files.map { file in
+                            .init(url: GigaAMModelSpec.url(for: file), expectedBytes: file.bytes,
+                                  sha256: file.sha256,
+                                  destination: Self.gigaamFolder.appendingPathComponent(file.path))
+                        },
+                        progress: { sink.report(fraction: $0) }
                     )
                 case .speech(.parakeet):
                     _ = try await AsrModels.download(

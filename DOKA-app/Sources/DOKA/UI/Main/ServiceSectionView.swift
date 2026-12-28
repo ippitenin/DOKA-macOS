@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Секция «Сервис»: встроенный сервис (рекомендуется), локальные модели
-/// (Whisper/Parakeet — распознавание целиком на этом Mac, без сети и ключа)
+/// (Whisper/GigaAM/Parakeet — распознавание целиком на этом Mac, без сети и ключа)
 /// и пользовательские OpenAI-совместимые пресеты. Проверенный «свой» сервис
 /// сохраняется в выпадающий список — адрес/модель/ключ не нужно вводить
 /// заново; корзина удаляет выбранный пресет (возврат на встроенный).
@@ -187,7 +187,38 @@ struct ServiceSectionView: View {
             SettingsRow(title: L("service.local.status")) {
                 LocalAssetStatusView(asset: .speech(model))
             }
+            CardDivider()
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.about(model))
+                    .foregroundStyle(.secondary)
+                if let language = unsupportedLanguage(of: model) {
+                    Label(L("service.local.languageUnsupported", language),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Spacing.cardPadding)
+            .padding(.vertical, 9)
         }
+    }
+
+    /// Чем модель отличается от соседних: по названиям этого не понять, а
+    /// сюда приходят выбирать из онбординга.
+    private static func about(_ model: LocalModel) -> String {
+        switch model {
+        case .whisper: return L("service.local.about.whisper")
+        case .gigaam: return L("service.local.about.gigaam")
+        case .parakeet: return L("service.local.about.parakeet")
+        }
+    }
+
+    /// Язык диктовки, которого модель не знает; nil — всё в порядке.
+    private func unsupportedLanguage(of model: LocalModel) -> String? {
+        guard !model.supports(language: settings.language) else { return nil }
+        return TranscriptionLanguage.all.first { $0.id == settings.language }?.title
     }
 
     // MARK: - Пикер сервисов
