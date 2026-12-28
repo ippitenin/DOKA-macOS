@@ -249,7 +249,7 @@ GigaAM или Parakeet, без интернета и без ключа API — �
 
 | Сервис | Ключ API | Особенности |
 |---|---|---|
-| Whisper Large v3 Turbo (Local) | не нужен | разовая загрузка ~1,6 ГБ, работает через WhisperKit на Neural Engine |
+| Whisper Large v3 Turbo (Local) | не нужен | разовая загрузка ~1,6 ГБ, работает через WhisperKit на Neural Engine (на M1–M3 с macOS 27 на GPU) |
 | GigaAM Multilingual v2 (Local) | не нужен | ~850 МБ, 21 язык, точнее остальных на русском; работает на GPU |
 | Parakeet TDT 0.6B v3 (Local) | не нужен | ~480 МБ, 25 европейских языков, самая быстрая; работает через FluidAudio |
 | Встроенный (Nexara) | нужен | добавляет тип записи, роли спикеров, ИИ-анализ и async-режим |
@@ -311,6 +311,9 @@ cd DOKA-macOS/DOKA-app
   (конвертация в Core ML — [smkrv](https://huggingface.co/smkrv/gigaam-multilingual-v2-e2e-rnnt-int8-coreml),
   детектора речи — [ilsvls](https://huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml))
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) от NVIDIA — CC-BY-4.0
+- Разделение по спикерам: [Nemotron 3 Diarization](https://huggingface.co/FluidInference/nemotron-3-diarization-coreml)
+  от NVIDIA — OpenMDW-1.1 и [pyannote community-1](https://huggingface.co/FluidInference/speaker-diarization-coreml) —
+  CC-BY-4.0 (конвертация в Core ML — FluidInference)
 - [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) от Alibaba Cloud — Apache-2.0
   (GGUF-квантование — [lmstudio-community](https://huggingface.co/lmstudio-community/Qwen3.5-4B-GGUF))
 
