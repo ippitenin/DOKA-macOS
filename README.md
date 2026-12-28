@@ -247,7 +247,7 @@ option is in the **Service** section:
 
 | Service | API key | Notes |
 |---|---|---|
-| Whisper Large v3 Turbo (Local) | not needed | ~1.6 GB one-time download, runs through WhisperKit on the Neural Engine |
+| Whisper Large v3 Turbo (Local) | not needed | ~1.6 GB one-time download, runs through WhisperKit on the Neural Engine (on the GPU on M1–M3 with macOS 27) |
 | GigaAM Multilingual v2 (Local) | not needed | ~850 MB, 21 languages, the most accurate for Russian; runs on the GPU |
 | Parakeet TDT 0.6B v3 (Local) | not needed | ~480 MB, 25 European languages, the fastest; runs through FluidAudio |
 | Built-in (Nexara) | required | adds recording-type presets, speaker roles, analysis ordered with transcription, and async jobs |
@@ -310,6 +310,9 @@ Models are downloaded by the user at runtime and are not part of this repository
   (Core ML conversion by [smkrv](https://huggingface.co/smkrv/gigaam-multilingual-v2-e2e-rnnt-int8-coreml),
   speech detector converted by [ilsvls](https://huggingface.co/ilsvls/gigaam-multilingual-v2-int8-coreml))
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA — CC-BY-4.0
+- Speaker diarization: [Nemotron 3 Diarization](https://huggingface.co/FluidInference/nemotron-3-diarization-coreml)
+  by NVIDIA — OpenMDW-1.1, and [pyannote community-1](https://huggingface.co/FluidInference/speaker-diarization-coreml) —
+  CC-BY-4.0 (Core ML conversions by FluidInference)
 - [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) by Alibaba Cloud — Apache-2.0
   (GGUF quantization by [lmstudio-community](https://huggingface.co/lmstudio-community/Qwen3.5-4B-GGUF))
 
