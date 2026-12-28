@@ -31,12 +31,15 @@ let package = Package(
         // же результаты, что на 0.15.5. Заодно пришли проброс отмены в
         // диаризатор, учёт лимита спикеров и «отменённая закачка не стартует».
         //
-        // `traits: []` — отключён трейт NemoTextProcessing (FST-нормализация
-        // текста NeMo для TTS и ITN, готовая статическая Rust-библиотека
-        // text-processing-rs): DOKA ею не пользуется (текст Parakeet с ним и без
-        // него одинаков), а в бинарник она добавляла 10 МБ (22,8 → 33,2 МБ;
-        // без неё — 25,2). Отключить трейт может только манифест 6.2+ — см.
-        // шапку файла.
+        // 0.18.8 (28.12.2026) — замеры «до и после» в
+        // DOCS/benchmarks/2026-12-28-fluidaudio-0.18.8.
+        //
+        // `traits: ["Diarizer"]` — из трёх трейтов по умолчанию нужен один.
+        // С 0.18 диаризация стала отключаемой, и прежний `traits: []` выключил
+        // бы и её. Не нужны TTS (озвучка) и NemoTextProcessing (FST-нормализация
+        // текста NeMo, готовая статическая Rust-библиотека text-processing-rs):
+        // текст Parakeet с ней и без неё одинаков, а в бинарник она добавляла
+        // 10 МБ. Отключить трейт может только манифест 6.2+ — см. шапку файла.
         //
         // Модели диаризатора 0.17.x берёт с закреплённой ревизии: первая
         // загрузка после обновления один раз докачивает ~22 МБ (маркер
@@ -44,14 +47,14 @@ let package = Package(
         //
         // Поднимать версию — только после полной проверки: `./build.sh` и
         // smoke Parakeet и диаризации.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.17.5", traits: []),
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8", traits: ["Diarizer"]),
         // Автообновление (MIT): проверка ленты, фоновое скачивание, проверка
         // подписи EdDSA и замена приложения с перезапуском. Интерфейс свой
         // (`Update/DokaUserDriver.swift`), стандартные окна Sparkle не
         // показываются. Точный пин: протокол SPUUserDriver и делегаты меняются
         // между минорными версиями. Поднимать — с ./build.sh (подпись
         // Autoupdate/Updater.app) и стендом обновления (см. Update/CLAUDE.md).
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1")
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1")
     ],
     targets: [
         .executableTarget(

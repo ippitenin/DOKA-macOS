@@ -278,6 +278,38 @@ final class LiveSmokeTests: XCTestCase {
         log("По спикерам:\n\(bySpeaker)")
     }
 
+    /// Два голоса одновременно и «ровно 2 спикера»: в каждый момент говорит
+    /// один, интервалы не перекрываются — на это рассчитана сшивка со словами.
+    /// С FluidAudio 0.18 по умолчанию интервалы перекрываются.
+    func testOverlappingVoicesGiveOneSpeakerAtATime() async throws {
+        try requireModel(LocalModelStore.diarizerModelFolder, "диаризатор pyannote")
+        try requireModel(LocalModelStore.nemotronFolder, "диаризатор Nemotron")
+        let first = try await speech(Self.longRussianText, voice: "Milena", name: "overlap-1")
+        let second = try await speech([Self.englishPhrase, Self.englishPhrase].joined(separator: " "),
+                                      voice: "Eddy", name: "overlap-2")
+        let header = WavWriter.header(dataSize: 0).count
+        func samples(_ url: URL) throws -> [Int16] {
+            try Data(contentsOf: url).dropFirst(header).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        }
+        var mix = try samples(first.url)
+        let offset = 8 * 16_000   // второй голос входит на восьмой секунде
+        for (i, sample) in try samples(second.url).enumerated() where offset + i < mix.count {
+            mix[offset + i] = Int16(clamping: Int(mix[offset + i]) + Int(sample))
+        }
+        let url = try Self.workFolder().appendingPathComponent("overlap.wav")
+        let body = mix.withUnsafeBytes { Data($0) }
+        try (WavWriter.header(dataSize: body.count) + body).write(to: url)
+
+        let diarizer = LocalDiarizer()
+        try await diarizer.load()
+        defer { diarizer.unload() }
+        let spans = try await diarizer.diarize(wavURL: url, numSpeakers: 2) { _ in }.sorted { $0.start < $1.start }
+        log("Наложение голосов: " + spans.map { String(format: "%@ %.1f–%.1f", $0.speaker, $0.start, $0.end) }
+            .joined(separator: " | "))
+        XCTAssertEqual(Set(spans.map(\.speaker)).count, 2)
+        XCTAssertTrue(zip(spans, spans.dropFirst()).allSatisfy { $1.start >= $0.end - 0.001 }, "интервалы перекрываются")
+    }
+
     // MARK: - ИИ-анализ → PDF
 
     /// Расшифровка диалога → анализ локальной моделью по импортированному

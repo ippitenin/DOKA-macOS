@@ -44,7 +44,7 @@ SOFTWARE.
 
 | Component | Version | License | Source |
 |---|---|---|---|
-| Sparkle (prebuilt xcframework) | 2.10.1 | MIT, plus the external licenses below | https://github.com/sparkle-project/Sparkle |
+| Sparkle (prebuilt xcframework) | 2.11.1 | MIT, plus the external licenses below | https://github.com/sparkle-project/Sparkle |
 
 Sparkle's license file, reproduced in full (it includes the notices of the components
 Sparkle itself bundles):
@@ -192,13 +192,14 @@ POSSIBILITY OF SUCH DAMAGE.
 |---|---|---|---|
 | KeyboardShortcuts | 3.1.0 | MIT | https://github.com/sindresorhus/KeyboardShortcuts |
 | WhisperKit (argmax-oss-swift) | 1.2.0 | MIT | https://github.com/argmaxinc/argmax-oss-swift |
-| FluidAudio | 0.17.5 | Apache-2.0 | https://github.com/FluidInference/FluidAudio |
+| FluidAudio | 0.18.8 | Apache-2.0 | https://github.com/FluidInference/FluidAudio |
 | swift-argument-parser | 1.8.2 | Apache-2.0 | https://github.com/apple/swift-argument-parser |
 
 FluidAudio bundles its own third-party components (`fastcluster`, `vbx`); their licenses
 ship with the package in `ThirdPartyLicenses/`. Its optional `NemoTextProcessing` engine
 (a prebuilt static library from [text-processing-rs](https://github.com/FluidInference/text-processing-rs),
-Apache-2.0) is disabled through the package trait and is not linked into DOKA.
+Apache-2.0) and its text-to-speech code are disabled through the package traits and are not
+linked into DOKA.
 
 Since 1.0, argmax-oss-swift no longer depends on swift-transformers: it incorporates Hub and
 Tokenizers sources derived from it (see the attribution below and the `NOTICES` file shipped

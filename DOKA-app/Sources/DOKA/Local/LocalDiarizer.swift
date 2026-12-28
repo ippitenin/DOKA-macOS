@@ -36,7 +36,16 @@ final class LocalDiarizer {
 
     func load() async throws {
         if models == nil {
-            models = try await OfflineDiarizerModels.load(from: LocalModelStore.diarizerFolder)
+            let loaded = try await OfflineDiarizerModels.load(from: LocalModelStore.diarizerFolder)
+            // Обе модели, которые FluidAudio спрашивает через `await`, —
+            // синхронно: иначе Core ML изредка роняет приложение.
+            models = OfflineDiarizerModels(
+                segmentationModel: SynchronousMLModel(loaded.segmentationModel),
+                fbankModel: loaded.fbankModel,
+                embeddingModel: loaded.embeddingModel,
+                pldaRhoModel: SynchronousMLModel(loaded.pldaRhoModel),
+                pldaPsi: loaded.pldaPsi,
+                compilationDuration: loaded.compilationDuration)
         }
         if nemotron == nil {
             // Файлы уже на месте (`LocalModelStore.isOnDisk` сверяет и маркер
@@ -69,8 +78,7 @@ final class LocalDiarizer {
         }
         guard let models else { throw LocalEngineError.modelMissing }
 
-        let config = OfflineDiarizerConfig.default.withSpeakers(exactly: numSpeakers)
-        let manager = OfflineDiarizerManager(config: config)
+        let manager = OfflineDiarizerManager(config: Self.offlineConfig(speakers: numSpeakers))
         manager.initialize(models: models)
 
         let result = try await manager.process(wavURL) { done, total in
@@ -80,6 +88,16 @@ final class LocalDiarizer {
         return SpeakerFrames.remapByFirstAppearance(result.segments.map {
             ($0.speakerId, Double($0.startTimeSeconds), Double($0.endTimeSeconds))
         })
+    }
+
+    /// Настройки pyannote для «ровно N человек». `exclusiveSegments` с
+    /// FluidAudio 0.18 по умолчанию выключен: интервалы разных людей
+    /// перекрываются, а сшивка со словами (`SpeakerAssignment`) рассчитана на
+    /// одного говорящего в каждый момент.
+    nonisolated static func offlineConfig(speakers: Int) -> OfflineDiarizerConfig {
+        var config = OfflineDiarizerConfig.default.withSpeakers(exactly: speakers)
+        config.postProcessing.exclusiveSegments = true
+        return config
     }
 
     func unload() {
