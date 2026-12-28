@@ -109,7 +109,7 @@ sources.
   (`DOKA_SMOKE=1`, see above) and a manual pass over the affected local models — `swift build`
   alone will not catch a release regression.
   - **WhisperKit stays on the 1.2.x line** (`.upToNextMinor`) and **FluidAudio is pinned
-    `exact: "0.17.5"`** (with its `NemoTextProcessing` trait turned off — that is why the
+    `exact: "0.18.8"`** (with only its `Diarizer` trait turned on — that is why the
     manifest is tools-version 6.2). The old pins (WhisperKit 0.18.x, FluidAudio 0.15.5) date
     from the universal (arm64 + x86_64) build, which newer versions broke. DOKA is now built
     for arm64 only, so that reason is gone, but moving either one is a separate change with

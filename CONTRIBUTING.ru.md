@@ -112,7 +112,7 @@ DOKA_SMOKE=1 DOKA_SMOKE_LLM=/путь/к/Qwen3.5-4B-Q4_K_M.gguf swift test --fil
   smoke (`DOKA_SMOKE=1`, см. выше) и ручной проверкой затронутых локальных моделей — одним
   `swift build` регрессию релиза не поймать.
   - **WhisperKit держится линии 1.2.x** (`.upToNextMinor`), а **FluidAudio пинится ТОЧНО
-    (`exact: "0.17.5"`, с выключенным трейтом `NemoTextProcessing` — поэтому манифест
+    (`exact: "0.18.8"`, включён один трейт `Diarizer` — поэтому манифест
     на tools-version 6.2).** Старые пины (WhisperKit 0.18.x, FluidAudio 0.15.5) появились
     из-за universal-сборки (arm64 + x86_64), которую новые версии ломали. Теперь DOKA
     собирается только под arm64, и эта причина снята, но обновление любого из них —

@@ -62,7 +62,7 @@ scripts/make-appicon.sh [исходник.png]   # перегенерация Re
 
 ### Гейты верификации
 
-Тесты чистой логики — `Tests/DOKATests` (XCTest, плюс 13 живых `LiveSmokeTests`, по умолчанию пропущенных); класс назван по типу, который проверяет, — полный список даёт `ls Tests/DOKATests`. Карта покрытия по областям, ловушки тестов, живой smoke локальных моделей и стенды вне приложения — `DOKA-app/Tests/DOKATests/CLAUDE.md`.
+Тесты чистой логики — `Tests/DOKATests` (XCTest, плюс 14 живых `LiveSmokeTests`, по умолчанию пропущенных); класс назван по типу, который проверяет, — полный список даёт `ls Tests/DOKATests`. Карта покрытия по областям, ловушки тестов, живой smoke локальных моделей и стенды вне приложения — `DOKA-app/Tests/DOKATests/CLAUDE.md`.
 
 **Ловушка, стоившая отдельного теста.** `TranscriptionProvider.openai` и `.groq` выглядят мёртвыми (в пикере их нет), но `HistorySectionView`, `TranscriptionControls` и `PerformanceAnalysisView` разбирают ими поле `provider` СТАРЫХ записей истории через `TranscriptionProvider(rawValue:)?.title ?? raw`. Удалить кейсы — показать людям сырые строки вместо названий сервисов. То же с `RecordSummary.preview` и `FileTranscriptRecord.updatedAt`: читателей в UI нет, но они ПЕРСИСТЯТСЯ в `meta.json`, и удаление не-опционального поля сделало бы новый файл нечитаемым для предыдущей версии приложения.
 
