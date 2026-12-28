@@ -68,7 +68,8 @@ Gates 4 and 5 stay manual: CI has no signing certificate and cannot click throug
 
 **Live smoke of the local models.** `Tests/DOKATests/LiveSmokeTests.swift` drives the
 downloaded models end to end on speech synthesised with `say`: Whisper with the “Auto”
-language (Russian speech must stay Russian, not turn into an English translation), GigaAM on
+language (Russian speech must stay Russian, not turn into an English translation), a clip shorter
+than a second and a file with a long pause, GigaAM on
 Russian, English and mixed speech and on a recording longer than its 30-second window, Parakeet
 word timings and sentence splitting, Parakeet with local speaker separation on a two-voice
 dialogue, local AI analysis into a PDF (in one pass and in parts) and import of the
@@ -107,7 +108,7 @@ sources.
   blind `swift package update`.** A bump is verified with a full `./build.sh`, the live smoke
   (`DOKA_SMOKE=1`, see above) and a manual pass over the affected local models — `swift build`
   alone will not catch a release regression.
-  - **WhisperKit stays on the 1.1.x line** (`.upToNextMinor`) and **FluidAudio is pinned
+  - **WhisperKit stays on the 1.2.x line** (`.upToNextMinor`) and **FluidAudio is pinned
     `exact: "0.17.5"`** (with its `NemoTextProcessing` trait turned off — that is why the
     manifest is tools-version 6.2). The old pins (WhisperKit 0.18.x, FluidAudio 0.15.5) date
     from the universal (arm64 + x86_64) build, which newer versions broke. DOKA is now built

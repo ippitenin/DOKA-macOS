@@ -61,6 +61,46 @@ final class LiveSmokeTests: XCTestCase {
         XCTAssertLessThan(Self.cyrillicShare(englishAuto.fullText), 0.2, englishAuto.fullText)
     }
 
+    /// Запись короче секунды: до WhisperKit 1.2.0 она всегда давала пустой
+    /// ответ (окно меньше `windowClipTime` не декодировалось), а диктовка
+    /// DOKA принимает записи от 0,4 с.
+    func testWhisperShortDictation() async throws {
+        try requireModel(LocalModelStore.whisperModelFolder.appendingPathComponent("AudioEncoder.mlmodelc"),
+                         "Whisper Large v3 Turbo")
+        let audio = try await speech("Хорошо.", voice: "Milena", name: "whisper-short")
+        XCTAssertLessThan(audio.duration, 1, "проверка рассчитана на запись короче секунды")
+        let engine = WhisperLocalEngine()
+        try await engine.load()
+        defer { engine.unload() }
+        let text = try await engine.transcribeDictation(wavURL: audio.url, language: "ru")
+        log("Whisper, запись \(audio.duration) с: \(text)")
+        XCTAssertTrue(text.lowercased().contains("хорошо"), text)
+    }
+
+    /// Файл с паузой длиннее окна Whisper (30 с): речь по обе стороны паузы на
+    /// месте, на самой паузе ничего не выдумано, слова идут по порядку.
+    func testWhisperFileWithLongPause() async throws {
+        try requireModel(LocalModelStore.whisperModelFolder.appendingPathComponent("AudioEncoder.mlmodelc"),
+                         "Whisper Large v3 Turbo")
+        let audio = try await speech("\(Self.russianPhrase) [[slnc 40000]] Встречу перенесли на пятницу.",
+                                     voice: "Milena", name: "whisper-pause")
+        XCTAssertGreaterThan(audio.duration, 42)
+        let engine = WhisperLocalEngine()
+        try await engine.load()
+        defer { engine.unload() }
+        var file: LocalFileTranscription!
+        try await measure("Whisper: файл \(Int(audio.duration)) с с паузой") {
+            file = try await engine.transcribeFile(wavURL: audio.url, language: nil)
+        }
+        log("Whisper, файл с паузой: \(file.fullText)")
+        let spoken = "\(Self.russianPhrase) Встречу перенесли на пятницу.".split(whereSeparator: \.isWhitespace).count
+        XCTAssertEqual(Double(file.words.count), Double(spoken), accuracy: 2, file.fullText)
+        XCTAssertTrue(file.fullText.lowercased().contains("пятницу"), file.fullText)
+        XCTAssertTrue(zip(file.words, file.words.dropFirst()).allSatisfy { $0.start <= $1.start },
+                      "тайм-коды слов не по порядку")
+        XCTAssertGreaterThan(try XCTUnwrap(file.words.last).start, 40, "речь после паузы стоит до паузы")
+    }
+
     // MARK: - Parakeet: слова и предложения
 
     /// Пословные тайм-коды Parakeet — настоящие слова (а не весь файл одним
