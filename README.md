@@ -36,6 +36,8 @@ or Parakeet, no internet and no API key — or through any OpenAI-compatible ser
 of dictation it transcribes audio and video files, tells speakers apart and writes meeting
 minutes with a language model that also runs locally.
 
+There is a version for iPhone too, with a keyboard and Action button dictation: [DOKA-iOS](https://github.com/ippitenin/DOKA-iOS).
+
 ## Features
 
 <table>
